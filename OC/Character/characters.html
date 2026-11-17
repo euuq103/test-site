@@ -272,6 +272,9 @@
       border:1px solid rgba(var(--accent-rgb),.45); border-radius:4px;
       background:rgba(0,0,0,.55); text-shadow:0 0 10px rgba(var(--accent-rgb),.55); z-index:2;
     }
+    /* 라이트박스(z 99999)가 커스텀 커서(z 9999)를 가려서 커서가 사라지던 문제 방지 */
+    body.lb-open #cursor-dot { z-index:100001; }
+    body.lb-open #cursor-ring { z-index:100000; }
     #lightbox .lb-close:hover { opacity:1; border-color:var(--accent); box-shadow:0 0 16px rgba(var(--accent-rgb),.45); }
 
     /* ── 확대 중 네비게이터(미니맵) ── */
@@ -625,8 +628,9 @@ function lbZoomAt(clientX,clientY,factor){
   if(Math.abs(ns-lbState.s)<0.0005) return;
   var k=ns/lbState.s;
   var ox=clientX-cx, oy=clientY-cy;
-  lbState.x = ox - k*(ox-lbState.x);
-  lbState.y = oy - k*(oy-lbState.y);
+  /* 커서 아래 이미지 지점이 그대로 유지되도록 이동값 갱신 */
+  lbState.x = lbState.x + ox*(1-k);
+  lbState.y = lbState.y + oy*(1-k);
   lbState.s = ns;
   if(ns<=1.001){ lbState.x=0; lbState.y=0; }
   lbClamp();
@@ -639,18 +643,23 @@ function openLightbox(){
     lbNavImg.src=mainImage.src;
     lbReset();
     lightbox.classList.add('show');
+    document.body.classList.add('lb-open');
     document.body.style.overflow='hidden';
   }
 }
 function closeLightbox(){
-  lightbox.classList.remove('show'); lightboxImg.src='';
+  lightbox.classList.remove('show'); lightboxImg.removeAttribute('src');
+  document.body.classList.remove('lb-open');
   lbNav.classList.remove('on'); lbNavImg.removeAttribute('src');
   lbReset(); document.body.style.overflow='';
 }
 
 /* 배경/닫기 버튼 클릭 → 닫기 (드래그·이미지 클릭과 분리) */
+var lbDraggedAt=0;   /* 드래그 직후 배경 클릭으로 잘못 닫히는 것 방지 */
 lightbox.addEventListener('click',function(e){
-  if(e.target===lightbox || (e.target.classList && e.target.classList.contains('lb-close'))) closeLightbox();
+  var isClose=(e.target.classList && e.target.classList.contains('lb-close'));
+  if(Date.now()-lbDraggedAt<250 && e.target===lightbox) return;
+  if(e.target===lightbox || isClose) closeLightbox();
 });
 
 /* 휠 확대 */
@@ -670,6 +679,7 @@ lightboxImg.addEventListener('dblclick',function(e){
 /* 드래그 이동 (마우스/한 손가락) */
 var lbDrag={on:false,moved:false,sx:0,sy:0,ox:0,oy:0,id:null};
 lightboxImg.addEventListener('pointerdown',function(e){
+  if(e.button!==0 && e.pointerType==='mouse') return;
   lbDrag.on=true; lbDrag.moved=false;
   lbDrag.sx=e.clientX; lbDrag.sy=e.clientY;
   lbDrag.ox=lbState.x; lbDrag.oy=lbState.y;
@@ -690,6 +700,7 @@ lightboxImg.addEventListener('pointermove',function(e){
 function lbPointerEnd(e){
   if(e.pointerId!==lbDrag.id) return;
   lbDrag.on=false; lbDrag.id=null;
+  if(lbDrag.moved) lbDraggedAt=Date.now();
   lightboxImg.classList.remove('is-dragging');
   /* 이미지 탭으로는 닫지 않음 — 배경/X/ESC만 (사용자 요청) */
 }
@@ -758,7 +769,7 @@ window.addEventListener('resize',function(){
 lightboxImg.addEventListener('load',function(){ lbUpdateNav(); });
 
 // ESC 닫기
-document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeLightbox(); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape' && lightbox.classList.contains('show')) closeLightbox(); });
 
 // 이미지 바뀔 때 버튼 표시/숨김
 var observer=new MutationObserver(function(){
