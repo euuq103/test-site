@@ -538,7 +538,7 @@ document.addEventListener('dragstart', function(e){
   </header>
 
   <div class="search-wrap" id="searchWrap">
-    <input type="text" id="searchInput" placeholder="Search comics, characters..." autocomplete="off" />
+    <input type="text" id="searchInput" placeholder="Search characters..." autocomplete="off" />
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5ef2ff" stroke-width="2">
       <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
     </svg>
@@ -707,7 +707,6 @@ function playGlitchSound(){
 (function(){
   var inp=document.getElementById('searchInput');
   var box=document.getElementById('searchResults');
-  var COMIC_URL='comic/Asa.HTML';
   var OC_URL='OC/Character/characters.html';
   var IDX=[];
 
@@ -716,49 +715,9 @@ function playGlitchSound(){
     return (str||'').split(',').map(function(s){return s.trim().toLowerCase();}).filter(Boolean);
   }
 
-  function buildIndex(episodes, characterWorlds, worlds){
+  /* 캐릭터 전용 인덱스 (만화/세계관은 메인 드롭다운에서 진입) */
+  function buildIndex(characterWorlds){
     IDX=[];
-
-    /* world_id -> 이름/별칭 매핑 (이름은 /api/worlds 우선, 없으면 /api/characters 응답에서 보완) */
-    var worldNameById={}, worldAliasById={};
-    (worlds||[]).forEach(function(w){
-      if(w && w.id!=null){ worldNameById[w.id]=w.name; worldAliasById[w.id]=w.alias||''; }
-    });
-    (characterWorlds||[]).forEach(function(w){
-      if(w.world_id!=null && !worldNameById[w.world_id]) worldNameById[w.world_id]=w.world_name;
-    });
-
-    /* 세계관별로 에피소드 묶고 order 순 정렬 (ep 파라미터 = 그 세계관 안에서의 순번) */
-    var byWorld={};
-    (episodes||[]).forEach(function(ep){
-      if(ep.world_id==null) return;
-      (byWorld[ep.world_id]=byWorld[ep.world_id]||[]).push(ep);
-    });
-    Object.keys(byWorld).forEach(function(id){
-      byWorld[id].sort(function(a,b){return (a.order||0)-(b.order||0);});
-    });
-
-    /* 1) 세계관 항목: 실제 업로드된 회차가 있는 세계관만 (빈 세계관은 만화로 노출하지 않음) */
-    Object.keys(byWorld).forEach(function(id){
-      var wName=worldNameById[id];
-      if(!wName) return;
-      var keys=[wName.toLowerCase(),'만화'].concat(parseAlias(worldAliasById[id]));
-      IDX.push({tag:'Comic',text:wName,keys:keys,url:COMIC_URL+'?world='+encodeURIComponent(wName)});
-    });
-
-    /* 2) 회차 항목: 해당 화로 바로 열리는 딥링크(?ep=N) */
-    Object.keys(byWorld).forEach(function(id){
-      var wName=worldNameById[id];
-      byWorld[id].forEach(function(ep,idx){
-        var url = wName
-          ? (COMIC_URL+'?world='+encodeURIComponent(wName)+'&ep='+(idx+1))
-          : COMIC_URL;
-        var keys=[(ep.title||'').toLowerCase()].concat(parseAlias(ep.alias));
-        IDX.push({tag:'Comic',text:ep.title,keys:keys,url:url});
-      });
-    });
-
-    /* 3) 캐릭터 항목 */
     (characterWorlds||[]).forEach(function(w){
       (w.characters||[]).forEach(function(ch){
         var key='char_'+ch.id;
@@ -766,24 +725,16 @@ function playGlitchSound(){
         IDX.push({tag:'OC',text:ch.name,keys:keys,url:OC_URL+'?char='+encodeURIComponent(key)+'&item=0'});
       });
     });
-
     var seen={};
     IDX=IDX.filter(function(e){if(seen[e.url])return false;seen[e.url]=1;return true;});
   }
 
-  /* 로컬 fallback 즉시 빌드 (콜드스타트 대비, 캐릭터는 API 응답 전까지 빈 상태) */
-  var localEpisodes = (typeof EPISODES!=='undefined') ? EPISODES : [];
-  buildIndex(localEpisodes, []);
+  /* 첫 렌더는 빈 인덱스, /api/characters 응답으로 채움 */
+  buildIndex([]);
 
-  /* API에서 에피소드+캐릭터 둘 다 받아와 완전히 교체 (is_public 필터링 적용된 상태로) */
-  Promise.all([
-    fetch(API+'/api/episodes').then(function(r){return r.json();}).catch(function(){return null;}),
-    fetch(API+'/api/characters').then(function(r){return r.json();}).catch(function(){return null;}),
-    fetch(API+'/api/worlds').then(function(r){return r.json();}).catch(function(){return null;})
-  ]).then(function(res){
-    var eps=res[0], chars=res[1], ws=res[2];
-    if(eps || chars || ws) buildIndex(eps||localEpisodes, chars||[], ws||[]);
-  }).finally(function(){
+  fetch(API+'/api/characters').then(function(r){return r.json();}).then(function(chars){
+    if(chars) buildIndex(chars);
+  }).catch(function(){}).finally(function(){
     if(window.__bootFetchDone) window.__bootFetchDone();
   });
 
