@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6M640R053Q"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag("js", new Date());
+    gtag("config", "G-6M640R053Q");
+  </script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lawren103</title>
+
+  <!-- ── 공유 썸네일 (자동: 어드민 표지 변경 시 /api/og-image가 자동 반영) ── -->
+  <meta property="og:title" content="LAWREN103" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://lawren103.com/" />
+  <meta property="og:image" content="https://test-site-f14v.onrender.com/api/og-image" />
+  <meta property="og:image:alt" content="LAWREN103" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="LAWREN103" />
+  <meta name="twitter:image" content="https://test-site-f14v.onrender.com/api/og-image" />
+
+  <link rel="icon" type="image/png" href="img/favicon.png" />
+  <script src="characters.js"></script>
+  <script src="comics.js"></script>
+  <style>
+    :root {
+      --bg:     #020202;
+      --text:   #5ef2ff;
+      --muted:  #7aa9b0;
+      --accent: #2fd3e0;
+      --line:   #17353a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      overflow-x: hidden;
+      cursor: none;
+    }
+    #canvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+    #cursor-dot {
+      position: fixed; width: 6px; height: 6px;
+      background: var(--accent); border-radius: 50%;
+      transform: translate(-50%,-50%); pointer-events: none; z-index: 9999;
+    }
+    #cursor-ring {
+      position: fixed; width: 28px; height: 28px;
+      border: 1.5px solid rgba(47,211,224,0.55); border-radius: 50%;
+      transform: translate(-50%,-50%); pointer-events: none; z-index: 9998;
+      transition: width .15s, height .15s, border-color .15s, opacity 0.4s;
+    }
+    .page {
+      position: relative; z-index: 1;
+      width: min(860px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 48px 0 60px;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 28px;
+    }
+    .header { text-align: center; }
+    .eyebrow {
+      font-size: .75rem; letter-spacing: .35em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 6px;
+    }
+    h1 {
+      font-size: clamp(2rem,5vw,3.2rem); font-weight: 900;
+      letter-spacing: .08em; text-transform: uppercase;
+      background: linear-gradient(90deg,#5ef2ff 0%,#2fd3e0 50%,#9ffcff 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; line-height: 1.1;
+    }
+    .search-wrap {
+      width: 100%; max-width: 440px;
+      position: relative; z-index: 9000;
+    }
+    .search-wrap input {
+      width: 100%; background: rgba(10,10,10,.9);
+      border: 1px solid var(--line); color: var(--text);
+      font-size: .85rem; padding: 10px 40px 10px 14px;
+      outline: none; letter-spacing: .05em;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .search-wrap input::placeholder { color: #3a6a72; }
+    .search-wrap input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(47,211,224,.2);
+    }
+    .search-wrap svg {
+      position: absolute; right: 12px; top: 50%;
+      transform: translateY(-50%); opacity: .4; pointer-events: none;
+    }
+    #searchResults {
+      display: none;
+      position: absolute; top: calc(100% + 4px); left: 0; width: 100%;
+      background: #0a0a0a; border: 1px solid rgba(47,211,224,.4);
+      z-index: 9999; max-height: 280px; overflow-y: auto;
+      box-shadow: 0 8px 32px rgba(0,0,0,.8);
+    }
+    .sr-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 14px; text-decoration: none; color: var(--text);
+      border-bottom: 1px solid var(--line); transition: background .15s;
+    }
+    .sr-item:last-child { border-bottom: none; }
+    .sr-item:hover { background: rgba(47,211,224,.07); }
+    .sr-tag {
+      font-size: .65rem; padding: 2px 6px;
+      border: 1px solid var(--line); color: var(--muted);
+      letter-spacing: .1em; text-transform: uppercase;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .sr-text { font-size: .85rem; color: #8dd6de; }
+    .sr-none { padding: 12px 14px; color: var(--muted); font-size: .82rem; }
+    .main-block { width: 100%; display: flex; align-items: flex-start; gap: 32px; }
+    .profile-col { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .profile-img-wrap { position: relative; width: 146px; height: 146px; }
+    .profile-border-spin {
+      position: absolute; inset: 0;
+      background: conic-gradient(
+        rgba(47,211,224,.9) 0%, rgba(47,211,224,.05) 45%,
+        rgba(47,211,224,0) 60%, rgba(47,211,224,.9) 100%
+      );
+      animation: borderSpin 3s linear infinite;
+    }
+    @keyframes borderSpin { to { transform: rotate(360deg); } }
+    .profile-img {
+      position: absolute; inset: 3px;
+      background: rgba(47,211,224,.06); overflow: hidden;
+      box-shadow: 0 0 18px rgba(47,211,224,.12);
+      cursor: pointer;
+    }
+    .profile-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter .05s; }
+    .profile-img.glitching img { animation: glitch-img .5s steps(1) forwards; }
+    @keyframes glitch-img {
+      0%   { transform:translate(0,0);       filter:none; }
+      10%  { transform:translate(-4px,2px);  filter:hue-rotate(90deg) saturate(3); }
+      20%  { transform:translate(4px,-2px);  filter:hue-rotate(200deg) saturate(5) brightness(1.4); }
+      30%  { transform:translate(-6px,1px);  filter:brightness(2); }
+      40%  { transform:translate(3px,3px);   filter:hue-rotate(160deg) saturate(4); }
+      50%  { transform:translate(-3px,-3px); filter:invert(1) brightness(1.5); }
+      60%  { transform:translate(5px,0);     filter:hue-rotate(280deg) saturate(3); }
+      70%  { transform:translate(-2px,4px);  filter:brightness(.3) saturate(0); }
+      80%  { transform:translate(4px,-1px);  filter:hue-rotate(60deg) saturate(6); }
+      100% { transform:translate(0,0);       filter:none; }
+    }
+    .email-label { font-size: .72rem; color: #3a6a72; letter-spacing: .08em; text-align: center; }
+    .sections { flex: 1; display: flex; flex-direction: column; gap: 20px; }
+    .section-label {
+      font-size: .72rem; letter-spacing: .3em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 8px;
+      padding-bottom: 5px; border-bottom: 1px solid var(--line);
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; overflow: visible; position: relative; }
+    .btn {
+      display: inline-block; padding: 9px 18px;
+      border: 1px solid var(--line);
+      background: linear-gradient(135deg,#0f2f33 0%,#07171a 100%);
+      color: #bdfcff; font-size: .82rem; letter-spacing: .08em;
+      text-decoration: none; cursor: pointer;
+      position: relative; overflow: hidden;
+      transition: border-color .2s, box-shadow .2s, transform .15s, color .2s;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      border-color: var(--accent); color: #fff;
+      box-shadow: 0 0 14px rgba(47,211,224,.3);
+    }
+    .char-popup-wrap .btn:hover { transform: none; }  /* 드롭다운 트리거는 transform 없음 */
+    .btn.disabled { opacity: .3; pointer-events: none; cursor: default; }
+    /* 소셜 버튼 브랜드 색 */
+    /* 소셜 버튼 - 평소 테마색, 호버 시 브랜드 색 포탈 */
+    .btn-ig:hover { border-color: #ff3d7f; box-shadow: 0 0 22px rgba(225,48,108,.6), 0 0 44px rgba(225,48,108,.2); background: linear-gradient(135deg, rgba(225,48,108,.15) 0%, rgba(225,48,108,.03) 100%); }
+    .btn-naver:hover { border-color: #03c75a; box-shadow: 0 0 22px rgba(3,199,90,.6), 0 0 44px rgba(3,199,90,.2); background: linear-gradient(135deg, rgba(3,199,90,.15) 0%, rgba(3,199,90,.03) 100%); }
+    .btn-yt:hover { border-color: #ff2020; box-shadow: 0 0 22px rgba(255,40,40,.6), 0 0 44px rgba(255,40,40,.2); background: linear-gradient(135deg, rgba(255,40,40,.15) 0%, rgba(255,40,40,.03) 100%); }
+    /* Crepe 골드 - 선 안에서 금빛 흐름 */
+    .btn-crepe {
+      border: 1px solid transparent !important;
+      background:
+        linear-gradient(135deg, #1a1510 0%, #0d0a05 100%) padding-box,
+        linear-gradient(90deg, #c9a227, #ffd700, #fff5d6, #ffd700, #c9a227) border-box;
+      background-size: 200% 100%, 200% 100%;
+      color: #ffd700; font-weight: 600;
+      animation: gold-flow 3s linear infinite;
+    }
+    .btn-crepe:hover {
+      border: 1px solid transparent !important;
+      box-shadow: 0 0 26px rgba(255,215,0,.55), 0 0 52px rgba(255,215,0,.2);
+      color: #fff8dc;
+      background:
+        linear-gradient(135deg, rgba(255,215,0,.12) 0%, #0d0a05 100%) padding-box,
+        linear-gradient(90deg, #c9a227, #ffd700, #fff5d6, #ffd700, #c9a227) border-box;
+      background-size: 200% 100%, 200% 100%;
+    }
+    @keyframes gold-flow {
+      to { background-position: -200% 0, 200% 0; }
+    }
+    .btn-wrap { position: relative; display: inline-block; }
+    .badge-dot {
+      position: absolute; top: -5px; right: -5px;
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #ff4466; box-shadow: 0 0 6px #ff4466; display: none;
+      z-index: 10;
+    }
+    .badge-dot.show { display: block; }
+    .ripple {
+      position: absolute; border-radius: 50%;
+      background: rgba(94,242,255,.15);
+      transform: scale(0); animation: rippleAnim .6s ease-out forwards;
+      pointer-events: none;
+    }
+    @keyframes rippleAnim { to { transform: scale(2.5); opacity: 0; } }
+    .char-popup-wrap { position: relative; display: inline-block; }
+    .char-popup-wrap > .btn { overflow: visible; }
+    .char-popup {
+      display: none; position: fixed;
+      background: #060d0e; border: 1px solid var(--line);
+      min-width: 160px; z-index: 99999; padding: 6px 0;
+    }
+    .char-popup.open { display: block; }
+    .char-popup a {
+      display: block; padding: 7px 14px; font-size: .8rem;
+      color: #8dd6de; letter-spacing: .06em; text-decoration: none;
+      border-bottom: 1px solid var(--line);
+      transition: background .15s, color .15s;
+    }
+    .char-popup a:last-child { border-bottom: none; }
+    .char-popup a:hover { background: rgba(47,211,224,.08); color: #fff; }
+    .recent-section { width: 100%; }
+    .recent-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .recent-item {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 12px; border: 1px solid var(--line);
+      background: rgba(10,10,10,.6); font-size: .78rem;
+      color: #8dd6de; text-decoration: none; letter-spacing: .05em;
+      transition: border-color .2s, background .2s;
+    }
+    .recent-item:hover { border-color: var(--accent); background: rgba(47,211,224,.06); }
+    .recent-tag {
+      font-size: .62rem; padding: 1px 5px;
+      border: 1px solid var(--line); color: var(--muted);
+      letter-spacing: .08em; text-transform: uppercase;
+    }
+    .news-section { width: 100%; }
+    .news-list { display: flex; flex-direction: column; gap: 6px; }
+    .news-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 9px 12px; border: 1px solid var(--line);
+      background: rgba(10,10,10,.7); text-decoration: none;
+      color: inherit;
+      transition: border-color .2s, background .2s;
+    }
+    .news-item[href]:hover { border-color: var(--accent); background: rgba(47,211,224,.05); }
+    .news-date { font-size: .7rem; color: #3a6a72; letter-spacing: .06em; white-space: nowrap; flex-shrink: 0; }
+    .news-tag {
+      font-size: .65rem; padding: 2px 6px; border: 1px solid var(--line);
+      color: var(--muted); letter-spacing: .1em; text-transform: uppercase;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .news-text { font-size: .83rem; color: #8dd6de; letter-spacing: .04em; flex: 1; }
+    .news-arrow { font-size: .85rem; color: var(--muted); flex-shrink: 0; }
+    #newsBadge { display: none; font-size: .7rem; color: #ff4466; margin-left: 8px; }
+    .footer { font-size: .7rem; color: #1e4a52; letter-spacing: .12em; text-align: center; }
+      /* ══ BOOT LOADER (simplified) ══ */
+    #boot-loader{position:fixed;inset:0;z-index:99999;background:#020202;
+      display:flex;align-items:center;justify-content:center;
+      transition:opacity .6s ease,visibility .6s ease;}
+    #boot-loader.bl-hide{opacity:0;visibility:hidden;pointer-events:none;}
+    #boot-loader .bl-particles{position:absolute;inset:0;overflow:hidden;}
+    #boot-loader .bl-particles span{position:absolute;bottom:-10px;width:2px;height:2px;
+      background:#2fd3e0;border-radius:50%;opacity:0;animation:bl-float linear infinite;}
+    @keyframes bl-float{0%{transform:translateY(0);opacity:0;}8%{opacity:.6;}
+      92%{opacity:.6;}100%{transform:translateY(-110vh);opacity:0;}}
+    #boot-loader .bl-content{position:relative;z-index:2;text-align:center;padding:0 20px;}
+
+    #boot-loader .bl-logo-wrap{position:relative;margin-bottom:22px;}
+    #boot-loader .bl-logo{font-size:clamp(1.4rem,5vw,2.2rem);font-weight:900;letter-spacing:.28em;
+      background:linear-gradient(90deg,#5ef2ff 0%,#2fd3e0 50%,#9ffcff 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+      position:relative;
+      animation:bl-logoIn .8s ease-out, bl-logoPulse 3s ease-in-out infinite 1s;}
+    @keyframes bl-logoIn{
+      0%{opacity:0;filter:blur(6px);letter-spacing:.6em;}
+      40%{opacity:.5;}
+      60%{opacity:.2;filter:blur(1px);}
+      100%{opacity:1;filter:blur(0);letter-spacing:.28em;}
+    }
+    @keyframes bl-logoPulse{0%,100%{opacity:1;}50%{opacity:.85;}}
+    #boot-loader .bl-logo::before,#boot-loader .bl-logo::after{
+      content:'LAWREN103';position:absolute;left:0;top:0;width:100%;
+      background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;opacity:0;}
+    #boot-loader .bl-logo::before{color:#ff2fd8;-webkit-text-fill-color:#ff2fd8;animation:bl-glitchR .8s ease-out;}
+    #boot-loader .bl-logo::after{color:#2fffb0;-webkit-text-fill-color:#2fffb0;animation:bl-glitchG .8s ease-out;}
+    @keyframes bl-glitchR{0%{opacity:0;}30%{opacity:.6;transform:translate(-3px,1px);}50%{opacity:0;}100%{opacity:0;}}
+    @keyframes bl-glitchG{0%{opacity:0;}35%{opacity:.5;transform:translate(3px,-1px);}55%{opacity:0;}100%{opacity:0;}}
+
+    #boot-loader .bl-dots{display:flex;gap:8px;justify-content:center;margin-bottom:22px;}
+    #boot-loader .bl-dots span{width:7px;height:7px;border-radius:50%;background:#2fd3e0;
+      box-shadow:0 0 8px rgba(47,211,224,.6);
+      animation:bl-dotBounce 1.1s ease-in-out infinite;}
+    #boot-loader .bl-dots span:nth-child(2){animation-delay:.15s;}
+    #boot-loader .bl-dots span:nth-child(3){animation-delay:.3s;}
+    @keyframes bl-dotBounce{0%,80%,100%{transform:translateY(0);opacity:.5;}40%{transform:translateY(-8px);opacity:1;}}
+
+    #boot-loader .bl-text p{margin:0;line-height:1.7;}
+    #boot-loader .bl-msg-en{font-size:.82rem;color:#5ef2ff;letter-spacing:.03em;}
+    #boot-loader .bl-msg-ko{font-size:.82rem;color:#5ef2ff;letter-spacing:.01em;margin-top:2px;}
+    #boot-loader .bl-sub{font-size:.64rem;color:#7aa9b0;margin-top:20px;letter-spacing:.02em;}
+
+      /* ── Comics 드롭다운: 가로 표지 나열 (2:3, 3D 틸트) ── */
+  .char-popup.hrow { display:none; min-width:0; }
+  .char-popup.hrow.open { display:flex; flex-wrap:wrap; gap:8px; padding:10px; }
+  .char-popup.hrow a.cc-item {
+    flex:0 0 84px; display:block; padding:0; border:1px solid var(--line);
+    background:rgba(94,242,255,.03);
+    transition:border-color .2s, box-shadow .2s, transform .16s ease-out;
+    will-change:transform;
+  }
+  .char-popup.hrow a.cc-item:hover {
+    border-color:var(--accent); background:rgba(94,242,255,.06);
+    box-shadow:0 0 12px rgba(47,211,224,.25);
+  }
+  /* 표지 없는 세계관: 기존 텍스트 버튼 스타일 유지 */
+  .char-popup.hrow a:not(.cc-item) { flex:0 0 auto; align-self:center; }
+  .cc-cover {
+    position:relative; display:flex; width:100%; aspect-ratio:2/3;
+    align-items:center; justify-content:center; overflow:hidden;
+  }
+  .cc-cover img { width:100%; height:100%; object-fit:cover; display:block; }
+  .cc-shine {
+    position:absolute; inset:0; pointer-events:none; mix-blend-mode:screen;
+    opacity:0; transition:opacity .25s;
+  }
+  .cc-lb {
+    display:block; text-align:center; font-size:.68rem; padding:5px 2px 7px; color:var(--text);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .cc-item:hover .cc-lb { color:#fff; }
+  /* 좁은 화면: 표지 카드가 줄바꿈되며 화면 밖으로 나가지 않게 */
+  @media (max-width:520px){
+    .char-popup.hrow.open { max-width:calc(100vw - 20px); }
+    .char-popup.hrow a.cc-item { flex:1 1 74px; max-width:84px; }
+  }
+
+/* ══ 우클릭/드래그 저장 방지 (가벼운 억제) ══ */
+    img{ -webkit-user-drag:none; user-drag:none; -webkit-touch-callout:none; }
+
+  </style>
+</head>
+<body>
+<!-- ============================================================
+  LAWREN103 첫 방문 인트로 (최종: TV 전원 켜기) — 붙여넣기 스니펫
+  위치: index.html의 <body> 바로 아래 (다른 내용보다 가장 먼저)
+  동작: 첫 방문에만 재생 — 브라운관 켜지듯 가로 한 줄이 퍼지며
+        LAWREN103 로고(흰색)가 뜨고, TOUCH TO ENTER 대기.
+        탭/클릭하면 TV 꺼지듯 가로선으로 수축하며 기존 로딩 화면으로.
+  가드: sessionStorage('lawIntroPlayed') 세션 내 첫 방문만,
+        prefers-reduced-motion 사용자는 자동 스킵.
+  충돌 없음: 전부 lawIntro 접두어, 종료 시 DOM 자체 삭제.
+============================================================ -->
+
+<style>
+#lawIntroOv { position:fixed; inset:0; z-index:100000; background:#02070a; overflow:hidden;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  cursor:pointer; }
+#lawStg { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+#lawStg.lawTvOn  { animation:lawTvOn .9s cubic-bezier(.2,.8,.3,1) forwards; }
+#lawStg.lawTvOff { animation:lawTvOff .5s ease-in forwards; }
+@keyframes lawTvOn {
+  0%   { transform:scaleY(.003) scaleX(1.4); filter:brightness(6); }
+  45%  { transform:scaleY(1) scaleX(1);      filter:brightness(2.4); }
+  100% { transform:scale(1);                  filter:brightness(1); }
+}
+@keyframes lawTvOff {
+  0%   { transform:scale(1);      filter:brightness(1); }
+  25%  { filter:brightness(2.8); }
+  100% { transform:scaleY(.004) scaleX(1.25); filter:brightness(4); }
+}
+#lawIntroOv.lawHide { opacity:0; pointer-events:none; }
+#lawIntroOv { transition:opacity .8s ease; }
+
+#lawLogo { position:relative; z-index:2; font-family:Arial, sans-serif;
+  font-size:clamp(2rem,9vw,4rem); font-weight:900; letter-spacing:.22em; text-indent:.22em;
+  color:#ffffff; animation:lawLogoFlick 2.4s steps(1) infinite; }
+@keyframes lawLogoFlick {
+  0%,100%{opacity:1;} 7%{opacity:.94;} 8%{opacity:1;}
+  34%{opacity:.97;} 35%{opacity:1;} 70%{opacity:.93;} 72%{opacity:1;}
+}
+.lawScan { position:absolute; inset:0; pointer-events:none; z-index:3;
+  background:repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, transparent 1px 3px);
+  animation:lawCrtFlick 4s steps(1) infinite; }
+@keyframes lawCrtFlick {
+  0%,100%{opacity:.8;} 31%{opacity:.8;} 32%{opacity:.6;} 33%{opacity:.8;}
+  78%{opacity:.8;} 79%{opacity:.68;} 80%{opacity:.8;}
+}
+.lawVignette { position:absolute; inset:0; pointer-events:none; z-index:4;
+  background:radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%); }
+
+#lawTouch { margin-top:46px; display:flex; flex-direction:column; align-items:center;
+  opacity:0; transition:opacity .9s ease; position:relative; z-index:2; }
+#lawTouch.lawShow { opacity:1; }
+.lawTapRing { position:relative; width:52px; height:52px; margin-bottom:16px; }
+.lawTapRing .lawDot { position:absolute; left:50%; top:50%; width:8px; height:8px; margin:-4px 0 0 -4px;
+  border-radius:50%; background:#ffffff; }
+.lawTapRing .lawRing { position:absolute; inset:0; border-radius:50%;
+  border:1px solid rgba(255,255,255,.55); animation:lawRingPulse 1.8s ease-out infinite; }
+@keyframes lawRingPulse { 0%{transform:scale(.35);opacity:.9;} 100%{transform:scale(1);opacity:0;} }
+#lawTouch .lawLabel { font-size:.72rem; letter-spacing:.42em; text-indent:.42em;
+  color:#ffffff; opacity:.75; animation:lawLabelBreathe 1.8s ease-in-out infinite; }
+@keyframes lawLabelBreathe { 0%,100%{opacity:.75;} 50%{opacity:.35;} }
+</style>
+
+<div id="lawIntroOv"><div id="lawStg">
+  <div id="lawLogo">LAWREN103</div>
+  <div class="lawScan"></div>
+  <div class="lawVignette"></div>
+  <div id="lawTouch">
+    <div class="lawTapRing"><span class="lawRing"></span><span class="lawDot"></span></div>
+    <div class="lawLabel">TOUCH TO ENTER</div>
+  </div>
+</div></div>
+
+<script>
+(function(){
+  var ov = document.getElementById('lawIntroOv');
+  var stg = document.getElementById('lawStg');
+  var touch = document.getElementById('lawTouch');
+  if(!ov) return;
+
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var played = false;
+  try{ played = !!sessionStorage.getItem('lawIntroPlayed'); }catch(e){}
+  if(reduced || played){ ov.remove(); return; }
+
+  /* TV 전원 켜짐 → 1.4s 후 터치 유도 등장 */
+  stg.classList.add('lawTvOn');
+  var uiT = setTimeout(function(){ touch.classList.add('lawShow'); }, 1400);
+
+  var done = false;
+  function enter(){
+    if(done) return; done = true;
+    clearTimeout(uiT);
+    try{ sessionStorage.setItem('lawIntroPlayed','1'); }catch(e){}
+    stg.classList.remove('lawTvOn');
+    stg.classList.add('lawTvOff');
+    setTimeout(function(){
+      ov.classList.add('lawHide');
+      setTimeout(function(){ if(ov.parentNode) ov.remove(); }, 900);
+    }, 480);
+  }
+  ov.addEventListener('click', enter);
+})();
+</script>
+
+<!-- ============================ END ============================ -->
+
+
+<div id="boot-loader">
+  <div class="bl-particles" id="blParticles"></div>
+  <div class="bl-content">
+    <div class="bl-logo-wrap"><div class="bl-logo">LAWREN103</div></div>
+    <div class="bl-dots"><span></span><span></span><span></span></div>
+    <div class="bl-text">
+      <p class="bl-msg-en" id="blMsgEn">Connecting to server...</p>
+      <p class="bl-msg-ko" id="blMsgKo">서버에 연결하는 중...</p>
+    </div>
+    <p class="bl-sub">First visit may take up to 30s&nbsp;/&nbsp;첫 접속 시 최대 30초 정도 걸릴 수 있어요</p>
+  </div>
+</div>
+<script>
+(function(){
+  var loader=document.getElementById('boot-loader');
+  var wrap=document.getElementById('blParticles');
+  for(var i=0;i<22;i++){
+    var s=document.createElement('span');
+    s.style.left=(Math.random()*100)+'%';
+    s.style.animationDuration=(4+Math.random()*4)+'s';
+    s.style.animationDelay=(Math.random()*4)+'s';
+    wrap.appendChild(s);
+  }
+  var msgEn=document.getElementById('blMsgEn');
+  var msgKo=document.getElementById('blMsgKo');
+  var t1=setTimeout(function(){
+    msgEn.textContent='Waking up the server...';
+    msgKo.textContent='서버를 깨우는 중입니다...';
+  },5000);
+  var t2=setTimeout(function(){
+    msgEn.textContent='Almost there...';
+    msgKo.textContent='거의 다 됐어요...';
+  },14000);
+  var started=Date.now();
+  var hidden=false;
+  window.__hideBootLoader=function(){
+    if(hidden)return;
+    var elapsed=Date.now()-started;
+    var wait=Math.max(0,500-elapsed);
+    setTimeout(function(){
+      hidden=true;
+      clearTimeout(t1);clearTimeout(t2);
+      loader.classList.add('bl-hide');
+      setTimeout(function(){ if(loader.parentNode) loader.parentNode.removeChild(loader); },650);
+    },wait);
+  };
+  /* 핵심 API 호출(세계관 x2, 뉴스, 검색 인덱스)이 전부 끝나야(성공/실패 무관) 로더 해제 */
+  window.__bootPending = 4;
+  window.__bootFetchDone = function(){
+    window.__bootPending = Math.max(0, window.__bootPending - 1);
+    if(window.__bootPending === 0) window.__hideBootLoader();
+  };
+  /* 서버가 응답이 없어도 무한 대기하지 않도록 하는 최종 안전장치 */
+  setTimeout(window.__hideBootLoader,45000);
+})();
+</script>
+<script>
+/* 가벼운 이미지 불펌 억제: 우클릭 메뉴 차단 + 이미지 드래그 차단 */
+document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+document.addEventListener('dragstart', function(e){
+  if(e.target && e.target.tagName === 'IMG') e.preventDefault();
+});
+</script>
+
+
+
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+<canvas id="canvas"></canvas>
+
+<div class="page">
+  <header class="header">
+    <p class="eyebrow">Creator &middot; Comic &middot; OC</p>
+    <h1>Lawren103</h1>
+  </header>
+
+  <div class="search-wrap" id="searchWrap">
+    <input type="text" id="searchInput" placeholder="Search characters..." autocomplete="off" />
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5ef2ff" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <div id="searchResults"></div>
+  </div>
+
+  <div class="main-block">
+    <div class="profile-col">
+      <div class="profile-img-wrap">
+        <div class="profile-border-spin"></div>
+        <div class="profile-img" id="profileImg">
+          <img src="img/FLF.png" alt="Lawren103"
+               onerror="this.src='https://media.base44.com/images/public/6a3ea3085f9b784983df240a/743c429d7_01.png'" />
+        </div>
+      </div>
+      <span class="email-label">euuq418103@naver.com</span>
+    </div>
+
+    <div class="sections">
+      <div>
+        <p class="section-label">Social</p>
+        <div class="btn-row">
+          <a class="btn btn-ig" href="https://www.instagram.com/lawre_n103/" target="_blank">Instagram</a>
+          <a class="btn btn-naver" href="https://blog.naver.com/lawren103" target="_blank">Naver Blog</a>
+          <a class="btn btn-yt" href="https://www.youtube.com/@103-w7u" target="_blank">YouTube</a>
+          <a class="btn btn-crepe" href="https://crepe.cm/ko/@Lawren103" target="_blank">Crepe</a>
+        </div>
+      </div>
+
+      <div>
+        <p class="section-label">Comics</p>
+        <div class="btn-row" id="comicsBtnRow">
+          <div class="char-popup-wrap" id="comicPopupWrap">
+            <button class="btn" id="comicPopupBtn">Comics &#9660;<span class="badge-dot" id="comicBadge"></span></button>
+            <div class="char-popup" id="comicPopup"></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="section-label">Info</p>
+        <div class="btn-row">
+          <div class="char-popup-wrap" id="charPopupWrap">
+            <button class="btn" id="charPopupBtn">Characters &#9660;</button>
+            <div class="char-popup" id="charPopup"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="recent-section" id="recentSection" style="display:none">
+    <p class="section-label" style="display:flex;align-items:center;justify-content:space-between;">
+      <span>Recent</span>
+      <button onclick="clearRecent()" style="font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;color:#3a6a72;background:none;border:1px solid var(--line);padding:2px 8px;cursor:pointer;transition:color .2s,border-color .2s;" onmouseover="this.style.color='#ff4466';this.style.borderColor='#ff4466';" onmouseout="this.style.color='#3a6a72';this.style.borderColor='var(--line)';">Clear</button>
+    </p>
+    <div class="recent-list" id="recentList"></div>
+  </div>
+
+  <div class="news-section">
+    <p class="section-label">
+      Latest News
+      <span id="newsBadge">&#9679; NEW</span>
+    </p>
+    <div class="news-list" id="newsList">
+      <div class="news-item"><span class="news-text" style="color:#3a6a72;letter-spacing:.1em">Loading...</span></div>
+    </div>
+  </div>
+
+  <footer class="footer">&copy; 2026 Lawren103 &nbsp; All rights reserved</footer>
+</div>
+
+<script>
+var API = 'https://test-site-f14v.onrender.com';
+
+/* ── 파티클 ── */
+(function(){
+  var c=document.getElementById('canvas'),ctx=c.getContext('2d');
+  function rs(){c.width=innerWidth;c.height=innerHeight;}rs();
+  window.addEventListener('resize',rs);
+  var pts=Array.from({length:55},function(){
+    return{x:Math.random()*innerWidth,y:Math.random()*innerHeight,
+           r:Math.random()*1.4+.3,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,
+           o:Math.random()*.35+.05};
+  });
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    pts.forEach(function(p){
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle='rgba(47,211,224,'+p.o+')';ctx.fill();
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0)p.x=c.width;if(p.x>c.width)p.x=0;
+      if(p.y<0)p.y=c.height;if(p.y>c.height)p.y=0;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ── 커서 ── */
+(function(){
+  var dot=document.getElementById('cursor-dot'),ring=document.getElementById('cursor-ring');
+  var mx=innerWidth/2,my=innerHeight/2,rx=mx,ry=my,trails=[];
+  for(var i=0;i<8;i++){
+    var t=document.createElement('div');
+    t.style.cssText='position:fixed;border-radius:50%;pointer-events:none;z-index:9996;transform:translate(-50%,-50%);';
+    document.body.appendChild(t);trails.push({el:t,x:mx,y:my});
+  }
+  document.addEventListener('mousemove',function(e){
+    mx=e.clientX;my=e.clientY;
+    dot.style.left=mx+'px';dot.style.top=my+'px';
+  });
+  document.addEventListener('mouseover',function(e){
+    if(e.target.matches('a,button,.btn,.profile-img')){ring.style.width='44px';ring.style.height='44px';ring.style.borderColor='rgba(47,211,224,.9)';}
+  });
+  document.addEventListener('mouseout',function(e){
+    if(e.target.matches('a,button,.btn,.profile-img')){ring.style.width='28px';ring.style.height='28px';ring.style.borderColor='rgba(47,211,224,.55)';}
+  });
+  (function anim(){
+    rx+=(mx-rx)*.12;ry+=(my-ry)*.12;
+    ring.style.left=rx+'px';ring.style.top=ry+'px';
+    var px=mx,py=my;
+    trails.forEach(function(tr,i){
+      tr.x+=(px-tr.x)*(.25-i*.02);tr.y+=(py-tr.y)*(.25-i*.02);
+      var sz=Math.max(1,4-i*.4),al=Math.max(0,.22-i*.025);
+      tr.el.style.left=tr.x+'px';tr.el.style.top=tr.y+'px';
+      tr.el.style.width=sz+'px';tr.el.style.height=sz+'px';
+      tr.el.style.background='rgba(47,211,224,'+al+')';
+      px=tr.x;py=tr.y;
+    });
+    requestAnimationFrame(anim);
+  })();
+})();
+
+/* ── 오디오 ── */
+var _actx=null;
+function getACtx(){if(!_actx){var A=window.AudioContext||window.webkitAudioContext;if(A)_actx=new A();}return _actx;}
+function playTypingTick(){
+  try{var c=getACtx();if(!c)return;var now=c.currentTime,o=c.createOscillator(),g=c.createGain();
+  o.type='square';o.frequency.value=900+Math.random()*400;
+  g.gain.setValueAtTime(.07,now);g.gain.exponentialRampToValueAtTime(.001,now+.045);
+  o.connect(g);g.connect(c.destination);o.start(now);o.stop(now+.045);}catch(e){}
+}
+function playBubbleTick(){
+  try{var c=getACtx();if(!c)return;var now=c.currentTime,o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();
+  var fr=320+Math.random()*180;o.type='sine';
+  o.frequency.setValueAtTime(fr,now);o.frequency.exponentialRampToValueAtTime(fr*.3,now+.12);
+  g.gain.setValueAtTime(.13,now);g.gain.exponentialRampToValueAtTime(.001,now+.14);
+  f.type='lowpass';f.frequency.value=600;f.Q.value=4.5;
+  o.connect(f);f.connect(g);g.connect(c.destination);o.start(now);o.stop(now+.15);}catch(e){}
+}
+function playGlitchSound(){
+  try{var c=getACtx();if(!c)return;
+  var sz=c.sampleRate*.4,buf=c.createBuffer(1,sz,c.sampleRate),d=buf.getChannelData(0);
+  for(var i=0;i<sz;i++)d[i]=(Math.random()*2-1)*(1-i/sz);
+  var src=c.createBufferSource(),flt=c.createBiquadFilter(),gn=c.createGain();
+  src.buffer=buf;flt.type='bandpass';flt.frequency.value=1200;flt.Q.value=.5;
+  gn.gain.setValueAtTime(0,c.currentTime);
+  gn.gain.linearRampToValueAtTime(.18,c.currentTime+.02);
+  gn.gain.linearRampToValueAtTime(0,c.currentTime+.4);
+  src.connect(flt);flt.connect(gn);gn.connect(c.destination);
+  src.start();src.stop(c.currentTime+.4);}catch(e){}
+}
+
+/* ── 검색 ── */
+(function(){
+  var inp=document.getElementById('searchInput');
+  var box=document.getElementById('searchResults');
+  var OC_URL='OC/Character/characters.html';
+  var IDX=[];
+
+  /* 쉯표로 구분된 별칭 문자열을 소문자 배열로 변환 (예: "사월,砂月" -> ['사월','砂月']) */
+  function parseAlias(str){
+    return (str||'').split(',').map(function(s){return s.trim().toLowerCase();}).filter(Boolean);
+  }
+
+  /* 캐릭터 전용 인덱스 (만화/세계관은 메인 드롭다운에서 진입) */
+  function buildIndex(characterWorlds){
+    IDX=[];
+    (characterWorlds||[]).forEach(function(w){
+      (w.characters||[]).forEach(function(ch){
+        var key='char_'+ch.id;
+        var keys=[(ch.name||'').toLowerCase()].concat(parseAlias(ch.alias));
+        IDX.push({tag:'OC',text:ch.name,keys:keys,url:OC_URL+'?char='+encodeURIComponent(key)+'&item=0'});
+      });
+    });
+    var seen={};
+    IDX=IDX.filter(function(e){if(seen[e.url])return false;seen[e.url]=1;return true;});
+  }
+
+  /* 첫 렌더는 빈 인덱스, /api/characters 응답으로 채움 */
+  buildIndex([]);
+
+  fetch(API+'/api/characters').then(function(r){return r.json();}).then(function(chars){
+    if(chars) buildIndex(chars);
+  }).catch(function(){}).finally(function(){
+    if(window.__bootFetchDone) window.__bootFetchDone();
+  });
+
+  function doMatch(e,q){
+    var ql=q.toLowerCase();
+    if(e.text.toLowerCase().includes(ql))return true;
+    return e.keys.some(function(k){return k.includes(ql);});
+  }
+  function showResults(q){
+    if(!q.trim()){box.style.display='none';box.innerHTML='';return;}
+    var hits=IDX.filter(function(e){return doMatch(e,q);}).slice(0,10);
+    if(!hits.length){
+      box.innerHTML='<div class="sr-none">No results.</div>';
+    }else{
+      box.innerHTML=hits.map(function(e){
+        return '<a class="sr-item" href="'+e.url+'"><span class="sr-tag">'+e.tag+'</span><span class="sr-text">'+e.text+'</span></a>';
+      }).join('');
+    }
+    box.style.display='block';
+  }
+  var prevLen=0;
+  inp.addEventListener('input',function(){
+    var cur=this.value.length;
+    if(cur>=prevLen)playTypingTick();else playBubbleTick();
+    prevLen=cur;
+    showResults(this.value);
+  });
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){box.style.display='none';this.value='';prevLen=0;}
+    if(e.key==='Backspace'&&this.value.length===0)playBubbleTick();
+  });
+  document.addEventListener('click',function(e){
+    if(!document.getElementById('searchWrap').contains(e.target))box.style.display='none';
+  });
+  setTimeout(function(){inp.focus();},300);
+})();
+
+/* ── 캐릭터 드롭다운 ── */
+(function(){
+  var popup=document.getElementById('charPopup');
+  var wrap=document.getElementById('charPopupWrap');
+  if(!popup||!wrap)return;
+  var OC_URL='OC/Character/characters.html';
+
+  /* 세계관 이름만 표시 — 클릭 시 해당 세계관 characters.html로 이동 */
+  function renderDropdown(items){
+    popup.innerHTML=items.map(function(item){
+      return '<a href="'+item.url+'">'+item.label+'</a>';
+    }).join('');
+  }
+
+  /* WORLDS 로컬 데이터로 세계관 목록 구성 */
+  function buildWorldList(){
+    if(typeof WORLDS!=='undefined'&&Object.keys(WORLDS).length){
+      return Object.keys(WORLDS).map(function(key){
+        return {label:WORLDS[key].title, url:OC_URL+'?world='+encodeURIComponent(key)};
+      });
+    }
+    return [];
+  }
+
+  /* API에서 세계관 목록 가져오기, 실패시 로컬 fallback */
+  fetch(API+'/api/worlds').then(function(r){return r.json();}).then(function(worlds){
+    if(!worlds||!worlds.length){
+      renderDropdown(buildWorldList());
+      return;
+    }
+    renderDropdown(worlds.map(function(w){
+      return {label:w.name, url:OC_URL+'?world='+encodeURIComponent(w.name)};
+    }));
+  }).catch(function(){
+    renderDropdown(buildWorldList());
+  }).finally(function(){
+    if(window.__bootFetchDone) window.__bootFetchDone();
+  });
+
+  var timer=null;
+  function openP(){
+    clearTimeout(timer);
+    var r=wrap.getBoundingClientRect();
+    popup.style.left=r.left+'px';
+    popup.style.top=(r.bottom+4)+'px';
+    popup.classList.add('open');
+  }
+  function closeP(){timer=setTimeout(function(){popup.classList.remove('open');},280);}
+  wrap.addEventListener('mouseenter',openP);
+  wrap.addEventListener('mouseleave',closeP);
+  popup.addEventListener('mouseenter',openP);
+  popup.addEventListener('mouseleave',closeP);
+})();
+
+/* ── 만화 드롭다운 (세계관만) ── */
+(function(){
+  var popup=document.getElementById('comicPopup');
+  var wrap=document.getElementById('comicPopupWrap');
+  if(!popup||!wrap)return;
+  var COMIC_BASE='comic/Asa.HTML';
+
+  function renderComicDropdown(items){
+    var withCover=items.filter(function(it){return it.cover;});
+    /* 순서 유지: 표지 있으면 카드, 없으면 텍스트 버튼 — 어드민 순서대로 섞여서 출력 */
+    popup.innerHTML=items.map(function(item){
+      if(item.cover){
+        return '<a class="cc-item" href="'+item.url+'">'
+          +'<span class="cc-cover"><img src="'+item.cover+'" alt="'+item.label+' 표지" loading="lazy" onerror="this.style.display=\'none\'">'
+          +'<span class="cc-shine"></span></span>'
+          +'<span class="cc-lb">'+item.label+'</span></a>';
+      }
+      return '<a href="'+item.url+'">'+item.label+'</a>';
+    }).join('');
+    popup.classList.toggle('hrow', withCover.length>0);
+    /* 3D 틸트: 커서 위치 따라 카드 기울기 + 광택 */
+    popup.querySelectorAll('a.cc-item').forEach(function(card){
+      card.addEventListener('mousemove', function(e){
+        var r=card.getBoundingClientRect();
+        var px=(e.clientX-r.left)/r.width-.5, py=(e.clientY-r.top)/r.height-.5;
+        card.style.transform='perspective(420px) rotateX('+(-py*18).toFixed(2)+'deg) rotateY('+(px*18).toFixed(2)+'deg) translateZ(8px)';
+        card.style.boxShadow='0 0 16px rgba(47,211,224,.4)';
+        var sh=card.querySelector('.cc-shine');
+        if(sh){ sh.style.opacity=.55;
+          sh.style.background='radial-gradient(circle at '+(((px+.5)*100).toFixed(1))+'% '+(((py+.5)*100).toFixed(1))+'%, rgba(255,255,255,.6) 0%, rgba(255,255,255,0) 55%)'; }
+      });
+      card.addEventListener('mouseleave', function(){
+        card.style.transform='';
+        card.style.boxShadow='';
+        var sh=card.querySelector('.cc-shine');
+        if(sh) sh.style.opacity=0;
+      });
+    });
+  }
+
+  /* API에서 세계관 목록 가져오기 */
+  fetch(API+'/api/worlds').then(function(r){return r.json();}).then(function(worlds){
+    if(!worlds||!worlds.length){
+      var fbList=buildComicWorldList();
+      renderComicDropdown(fbList.map(function(it){ return {label:it.label,url:it.url,cover:''}; }));
+      return;
+    }
+    renderComicDropdown(worlds.map(function(w){
+      return {label:w.name, url:COMIC_BASE+'?world='+encodeURIComponent(w.name), cover:(w.cover_url||'')};
+    }));
+  }).catch(function(){
+    var fbList=buildComicWorldList();
+    renderComicDropdown(fbList.map(function(it){ return {label:it.label,url:it.url,cover:''}; }));
+  }).finally(function(){
+    if(window.__bootFetchDone) window.__bootFetchDone();
+  });
+
+  /* 로컬 fallback: WORLDS 사용 */
+  function buildComicWorldList(){
+    if(typeof WORLDS!=='undefined'&&Object.keys(WORLDS).length){
+      return Object.keys(WORLDS).map(function(key){
+        return {label:WORLDS[key].title, url:COMIC_BASE+'?world='+encodeURIComponent(key)};
+      });
+    }
+    return [{label:'Asa!', url:COMIC_BASE}];
+  }
+
+  var timer=null;
+  function openP(){
+    clearTimeout(timer);
+    var r=wrap.getBoundingClientRect();
+    popup.classList.add('open');
+    /* 열린 뒤 실측 폭으로 화면 오른쪽 넘침 방지 (모바일 대응) */
+    var pw=popup.offsetWidth||380;
+    var left=Math.max(8,Math.min(r.left,window.innerWidth-pw-10));
+    popup.style.left=left+'px';
+    popup.style.top=(r.bottom+4)+'px';
+  }
+  function closeP(){timer=setTimeout(function(){popup.classList.remove('open');},280);}
+  wrap.addEventListener('mouseenter',openP);
+  wrap.addEventListener('mouseleave',closeP);
+  popup.addEventListener('mouseenter',openP);
+  popup.addEventListener('mouseleave',closeP);
+  /* 터치 기기: 팝업 바깥 탭하면 닫기 (hover leave가 없으므로) */
+  document.addEventListener('click',function(e){
+    if(popup.classList.contains('open') && !popup.contains(e.target) && !wrap.contains(e.target)){
+      clearTimeout(timer);
+      popup.classList.remove('open');
+    }
+  });
+})();
+
+/* ── 버튼 리플 ── */
+document.querySelectorAll('.btn').forEach(function(btn){
+  btn.addEventListener('click',function(e){
+    var r=document.createElement('span');
+    r.className='ripple';
+    var rect=btn.getBoundingClientRect(),size=Math.max(rect.width,rect.height);
+    r.style.width=r.style.height=size+'px';
+    r.style.left=(e.clientX-rect.left-size/2)+'px';
+    r.style.top=(e.clientY-rect.top-size/2)+'px';
+    btn.appendChild(r);
+    setTimeout(function(){r.remove();},600);
+  });
+});
+
+/* ── 프로필 글리치 ── */
+(function(){
+  var el=document.getElementById('profileImg');
+  if(!el)return;
+  var busy=false;
+  el.addEventListener('click',function(){
+    if(busy)return;busy=true;
+    playGlitchSound();
+    el.classList.add('glitching');
+    setTimeout(function(){el.classList.remove('glitching');busy=false;},520);
+  });
+})();
+
+/* ── 최근 기록 ── */
+var RECENT_KEY='lw103_recent';
+function loadRecent(){try{return JSON.parse(localStorage.getItem(RECENT_KEY)||'[]');}catch(e){return[];}}
+function saveRecent(item){
+  var data=loadRecent().filter(function(h){return h.url!==item.url;});
+  data.unshift(item);
+  if(data.length>5)data=data.slice(0,5);
+  localStorage.setItem(RECENT_KEY,JSON.stringify(data));
+}
+function clearRecent(){
+  localStorage.removeItem(RECENT_KEY);
+  renderRecent();
+}
+function renderRecent(){
+  var sec=document.getElementById('recentSection'),list=document.getElementById('recentList');
+  var data=loadRecent();
+  if(!data.length){sec.style.display='none';return;}
+  sec.style.display='';
+  list.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:6px;">'
+    +data.map(function(h){
+      return '<a class="recent-item" href="'+h.url+'">'
+        +'<span class="recent-tag">'+h.tag+'</span>'+h.text+'</a>';
+    }).join('')
+    +'</div>';
+}
+renderRecent();
+
+document.addEventListener('click',function(e){
+  var a=e.target.closest('a[href]');
+  if(!a)return;
+  var href=a.getAttribute('href');
+  if(!href||href.startsWith('http')||href.startsWith('#'))return;
+  var text=a.textContent.trim().replace(/[▼▾▾▸]/g,'').trim();
+  var tag='Link';
+  if(href.indexOf('comic')!==-1)tag='Comic';
+  else if(href.indexOf('characters')!==-1||href.indexOf('OC')!==-1)tag='OC';
+  if(text)saveRecent({url:href,text:text,tag:tag});
+});
+
+/* ── 뉴스 ── */
+(function(){
+  var FALLBACK=[];
+  function renderNews(items){
+    var list=document.getElementById('newsList');
+    list.innerHTML=items.slice(0,3).map(function(n){
+      var tag=n.url?'a':'div';
+      var attrs=n.url?' class="news-item" href="'+n.url+'"':' class="news-item"';
+      var arrow=n.url?'<span class="news-arrow">\u2192</span>':'';
+      return '<'+tag+attrs+'>'
+        +'<span class="news-date">'+n.date+'</span>'
+        +'<span class="news-tag">'+n.tag+'</span>'
+        +'<span class="news-text">'+n.text+'</span>'
+        +arrow
+        +'</'+tag+'>';
+    }).join('');
+    var last=localStorage.getItem('lw103_last_visit')||'0';
+    var newest=(items[0]||{}).date||'';
+    function toN(d){return parseInt(d.replace(/\./g,''),10);}
+    if(last!=='0'&&toN(newest)>toN(last)){
+      var cb=document.getElementById('comicBadge'),nb=document.getElementById('newsBadge');
+      if(nb)nb.style.display='inline';
+    }
+    localStorage.setItem('lw103_last_visit',newest);
+  }
+  /* API 우선, 실패시 fallback */
+  fetch(API+'/api/news').then(function(r){return r.json();})
+    .then(function(d){if(d&&d.length)renderNews(d);else renderNews(FALLBACK);})
+    .catch(function(){renderNews(FALLBACK);})
+    .finally(function(){
+      if(window.__bootFetchDone) window.__bootFetchDone();
+    });
+})();
+</script>
+</body>
+</html>
