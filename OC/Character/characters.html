@@ -70,6 +70,18 @@
     .back-btn:hover { border-color: var(--accent); box-shadow: 0 0 12px rgba(var(--accent-rgb),.28); transform: translateY(-1px); }
     .page-title { font-size: 1.4rem; letter-spacing: 0.12em; text-transform: uppercase; }
     .copyright { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.12em; white-space: nowrap; }
+    /* 관계도 진입 버튼 — 헤더 오른쪽(모바일에서는 저작권이 숨는 자리) */
+    .graph-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      flex: 0 0 auto; padding: 7px 12px;
+      border: 1px solid var(--line);
+      background: linear-gradient(135deg,#0f2f33,#07171a);
+      color: var(--muted); font-size: 0.8rem; letter-spacing: 0.08em;
+      text-decoration: none; white-space: nowrap;
+      transition: color .2s, border-color .2s, background .2s;
+    }
+    .graph-btn:hover { color: var(--accent-hi); border-color: var(--accent); background: rgba(var(--accent-rgb),.10); }
+    .graph-btn svg { width: 13px; height: 13px; display: block; }
     #sidebarToggle {
       border: 1px solid var(--line);
       border-left: none;
@@ -176,6 +188,10 @@
     @media (max-width: 640px) {
       .wrap { width: calc(100% - 24px); padding: 20px 0 40px; }
       .copyright { display: none; }
+      /* 헤더가 좁아 세계관 이름이 잘리지 않도록 제목을 줄이고, 아주 좁을 때만 버튼을 아이콘으로 */
+      .page-title { font-size: 1.05rem; letter-spacing: .08em;
+        min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .graph-btn { padding: 7px 10px; }
       .layout { grid-template-columns: 0px 1fr !important; }
       .sidebar { opacity: 0 !important; pointer-events: none !important; }
       .layout.mobile-open { grid-template-columns: 160px 1fr !important; }
@@ -305,6 +321,10 @@
     }
     .viewer-frame:hover .zoom-btn { opacity:1; }
     .zoom-btn:hover { border-color:var(--accent); background:rgba(var(--accent-rgb),.1); }
+    @media (max-width: 420px) {
+      .graph-btn { padding: 8px 9px; }
+      .graph-btn span { display: none; }
+    }
     @media (hover:none) { .zoom-btn { opacity:1; } }
   </style>
   <script src="../../characters.js"></script>
@@ -379,6 +399,13 @@ document.addEventListener('dragstart', function(e){
       <button id="sidebarToggle">&#9776; Nav</button>
     </div>
     <span class="page-title" id="pageTitle">WORLD</span>
+    <a class="graph-btn" id="graphBtn" href="relation_graph.html" title="관계도 보기" aria-label="관계도 보기">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <circle cx="6" cy="7" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="12" cy="18" r="2.6"/>
+        <path d="M8.4 8.2 15.6 6.8 M7.3 9.4 10.8 15.6 M16.7 8.4 13.2 15.6"/>
+      </svg>
+      <span>관계도</span>
+    </a>
     <span class="copyright">&copy; Lawren103 &mdash; Commercial Use Prohibited</span>
   </div>
 
@@ -883,10 +910,20 @@ function buildFromData(db){
 }
 
 /* */
+/* 관계도 버튼: 지금 보고 있는 세계관을 그대로 넘김 */
+function syncGraphBtn(){
+  var btn = document.getElementById('graphBtn');
+  if(!btn) return;
+  var act = charNav.querySelector('.world-nav-btn.active');
+  var w = act ? act.dataset.world : '';
+  btn.href = 'relation_graph.html' + (w ? '?world=' + encodeURIComponent(w) : '');
+}
+
 function activateWorld(wLabel){
   charNav.querySelectorAll('.world-nav-btn').forEach(function(b){
     b.classList.toggle('active', b.dataset.world === wLabel);
   });
+  syncGraphBtn();
   /* 세계관별 테마 전환: 어드민 지정 색 우선 → 기존 4색 → 기본 시안 */
   var wk=String(wLabel||'').toLowerCase();
   var t = DB_THEMES[wk] ? deriveTheme(DB_THEMES[wk])
