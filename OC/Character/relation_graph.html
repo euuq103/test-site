@@ -14,6 +14,10 @@
 :where(#rg) header{position:fixed;top:0;left:0;right:0;padding:12px 18px 10px;z-index:20;
   background:linear-gradient(180deg,rgba(2,2,2,.94),rgba(2,2,2,0))}
 .row1{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.backbtn{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--line);
+  background:rgba(5,15,17,.85);color:#8fb7bd;font-family:inherit;font-size:.58rem;letter-spacing:.1em;
+  text-decoration:none;white-space:nowrap;transition:color .18s,border-color .18s}
+.backbtn:hover{color:var(--accent);border-color:var(--accent)}
 :where(#rg) h1{font-size:.72rem;letter-spacing:.24em;color:var(--accent);font-weight:400}
 .sub{font-size:.55rem;letter-spacing:.1em;color:var(--muted)}
 .tools{display:flex;gap:6px;margin-left:auto}
@@ -75,7 +79,7 @@
 #panel{position:fixed;top:132px;right:16px;width:238px;padding:12px 14px;background:rgba(4,10,12,.9);
   border:1px solid var(--line);backdrop-filter:blur(6px);font-size:.66rem;line-height:1.7;
   opacity:0;transform:translateX(8px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:15}
-#panel.on{opacity:1;transform:translateX(0)}
+#panel.on{opacity:1;transform:translateX(0);pointer-events:auto}
 #panel .pname{font-size:.82rem;color:#e6feff}
 #panel .rel{display:flex;gap:6px;align-items:baseline;font-size:.62rem}
 #panel .rel b{font-weight:400;color:#a9d7dd}
@@ -125,8 +129,9 @@
 <div id="rg">
 <header>
   <div class="row1">
+    <a class="backbtn" id="backBtn" href="characters.html">&#8592; 캐릭터</a>
     <h1>CHARACTER MAP</h1>
-    <span class="sub">v11 · 지도·좌표는 에디터 형식 · 관계는 예시</span>
+    <span class="sub">지도·관계는 어드민에서 편집</span>
   </div>
   <div class="wtabs" id="wtabs"></div>
   <div class="orgrow" id="orgrow"></div>
@@ -549,9 +554,11 @@ function renderTabs(){
 function switchWorld(w){
   if(w===activeWorld)return;
   activeWorld=w;activeOrg=null;
+  syncBackBtn();
   camWrap.classList.add('switching');
   setTimeout(()=>{
     activeWorld=w;activeOrg=null;
+    syncBackBtn();
     drawMap(w);renderTabs();draw();
     document.getElementById('panel').classList.remove('on');
     highlight(null);
@@ -559,6 +566,12 @@ function switchWorld(w){
     glideIn();
     setTimeout(()=>camWrap.classList.remove('switching'),40);
   },230);
+}
+
+/* 헤더 [← 캐릭터]: 지금 보고 있는 세계관을 캐릭터 페이지로 넘긴다 */
+function syncBackBtn(){
+  const b=document.getElementById('backBtn');
+  if(b)b.href='characters.html'+(activeWorld?'?world='+encodeURIComponent(activeWorld):'');
 }
 
 /* ── 인터랙션 ── */
@@ -594,8 +607,7 @@ function renderPanel(id,pinned){
     (rels.length?rels.map(r=>'<div class="rel"><span style="color:'+typeOf(r.type).c+'">●</span>'+
       '<span>'+typeOf(r.type).label+'</span><b>'+r.name+'</b></div>').join('')
      :'<div class="rel" style="color:#4a7a82">관계 없음</div>')+
-    '<a class="pbtn" href="https://lawren103.com/OC/Character/characters.html?char=char_'+n.id+'&item=0"'+
-    ' target="_blank" rel="noopener">캐릭터 페이지로 →</a>';
+    '<a class="pbtn" href="characters.html?char=char_'+n.id+'&item=0">캐릭터 페이지로 →</a>';
   panel.classList.add('on');
 }
 /* ── 이동·확대: 노드는 고정, 캔버스만 팬/줌 ── */
