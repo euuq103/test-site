@@ -472,18 +472,31 @@ function attachOffsets(){
     (groups[l.b]=groups[l.b]||[]).push({li:li,end:'b',ang:ang+Math.PI});
   });
   const off={};
-  const CL=13*Math.PI/180;    /* 이 각도 안에 모여 있으면 겹친다고 본다 */
-  const STEP=15*Math.PI/180;  /* 부채꼴 간격 */
+  /* 화살표가 실제로 나 있는 방향에서 조금만 밀어 겹침을 푼다.
+     (묶음 크기에 비례해 크게 돌리면 제 방향을 벗어나 다른 화살표와 다시 겹친다) */
+  const MIN=14*Math.PI/180;   /* 화살표 사이 최소 간격 */
+  const MAX=30*Math.PI/180;   /* 실제 방향에서 최대 이탈 */
   Object.keys(groups).forEach(k=>{
     const arr=groups[k].sort((p,q)=>p.ang-q.ang);
-    let i=0;
-    while(i<arr.length){
-      let j=i;
-      while(j+1<arr.length&&arr[j+1].ang-arr[j].ang<CL)j++;
-      const n=j-i+1;
-      for(let x=0;x<n;x++)off[arr[i+x].li+arr[i+x].end]=(x-(n-1)/2)*STEP;
-      i=j+1;
+    const n=arr.length;
+    if(n<2)return;
+    /* 화살표가 너무 많아 14°씩 벌릴 자리가 없으면, 상한(±30°) 안에서
+       간격을 고르게 줄인다(몰려서 뭉치는 대신 일정하게 퍼지도록) */
+    const step=Math.min(MIN,(2*MAX)/Math.max(1,n-1));
+    const o=new Array(n).fill(0);
+    const cl=v=>Math.max(-MAX,Math.min(MAX,v));
+    for(let it=0;it<80;it++){
+      let moved=false;
+      for(let i=0;i<n-1;i++){
+        const gap=(arr[i+1].ang+o[i+1])-(arr[i].ang+o[i]);
+        if(gap<step){
+          const push=(step-gap)/2;
+          o[i]=cl(o[i]-push);o[i+1]=cl(o[i+1]+push);moved=true;
+        }
+      }
+      if(!moved)break;
     }
+    for(let i=0;i<n;i++)off[arr[i].li+arr[i].end]=o[i];
   });
   return off;
 }
@@ -496,6 +509,8 @@ function draw(){
     g.style.transform='translate('+n.x.toFixed(1)+'px,'+n.y.toFixed(1)+'px)';
   });
   const pairIdx={};
+  /* 같은 쌍에 관계가 여러 개면 라벨도 같은 지점에 겹치므로 선 위 위치를 어긋나게 둔다 */
+  const LOFF=['50%','30%','70%','22%','78%'];
   const AOFF=attachOffsets();
   linkEls.forEach(({el,l,tp,lt},li)=>{
     const a=byId[l.a],b=byId[l.b];
@@ -530,6 +545,10 @@ function draw(){
       ' '+bx.toFixed(1)+','+by.toFixed(1);
     el.setAttribute('d',d);
     /* 글씨는 항상 왼쪽→오른쪽으로 읽히게 */
+    if(lt){
+      const sp=lt.querySelector('textPath');
+      if(sp)sp.setAttribute('startOffset',LOFF[Math.min(pi,LOFF.length-1)]);
+    }
     if(tp)tp.setAttribute('d',bx<ax
       ? 'M'+bx.toFixed(1)+','+by.toFixed(1)+' Q'+cx2.toFixed(1)+','+cy2.toFixed(1)+
         ' '+ax.toFixed(1)+','+ay.toFixed(1)
