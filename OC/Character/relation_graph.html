@@ -588,7 +588,10 @@ function highlight(id){
     if(hit){rel.add(l.a);rel.add(l.b);}
   });
   nodes.forEach(n=>{
-    if(n.world!==activeWorld||n.id===id)return;
+    if(n.world!==activeWorld)return;
+    /* 선택·호버 중인 노드가 이전 선택에서 받은 dim 을 그대로 들고 있으면
+       배경을 누르지 않고 다른 노드를 고를 때 화면 전체가 흐려진다 */
+    if(n.id===id){nodeEls[n.id].classList.remove('dim');return;}
     nodeEls[n.id].classList.toggle('dim',!rel.has(n.id));
   });
 }
