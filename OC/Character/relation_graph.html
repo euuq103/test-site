@@ -226,12 +226,47 @@ function charPos(world,id){
 
 /* ── 상태 ── */
 let activeWorld=WORLDS[0].name;
-/* 진입 세계관 지정: 캐릭터 페이지의 [관계도] 버튼이 ?world=로 넘김 (대소문자 무시) */
+/* 진입 세계관: 캐릭터 페이지의 [관계도] 버튼이 ?world=로 넘긴 값.
+   탭을 옮겨도 이 값은 유지되고, [← 캐릭터]는 '지금 보는 탭'이 아니라
+   '들어온 세계관'으로 돌아간다. */
+let entryWorld=null;
+
+/* 세계관 이름 매칭: 앞뒤 공백·중복 공백·대소문자·유니코드(NFC/NFD) 차이를 흡수.
+   'EMPTY SET∅' 같은 이름이 인코딩·복사 과정에서 미세하게 달라져도 놓치지 않게. */
+function worldKey(v){
+  return String(v==null?'':v).normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase();
+}
+function findWorld(q){
+  const k=worldKey(q);
+  if(!k)return null;
+  const hit=WORLDS.find(w=>worldKey(w.name)===k)
+        ||WORLDS.find(w=>w.alias&&worldKey(w.alias)===k);
+  return hit?hit.name:null;
+}
+function rememberWorld(w){
+  try{sessionStorage.setItem('rg_world',w);}catch(e){}
+}
+function syncUrlWorld(w){
+  /* 탭을 옮기면 주소도 함께 바꿔 새로고침·공유·뒤로가기에서 세계관이 유지되게 */
+  try{
+    if(!w)return;
+    const url=location.pathname+'?world='+encodeURIComponent(w);
+    history.replaceState(null,'',url);
+  }catch(e){}
+}
 (function(){
-  const q=new URLSearchParams(location.search).get('world');
-  if(!q)return;
-  const hit=WORLDS.find(w=>w.name.toLowerCase()===q.toLowerCase());
-  if(hit)activeWorld=hit.name;
+  /* 1) 주소의 ?world= → 2) 새로고침·뒤로가기 대비 sessionStorage → 3) 캐릭터 페이지 referrer */
+  let hit=findWorld(new URLSearchParams(location.search).get('world'));
+  if(!hit){try{hit=findWorld(sessionStorage.getItem('rg_world'));}catch(e){}}
+  if(!hit){
+    try{
+      const ref=new URL(document.referrer);
+      if(ref.origin===location.origin&&/\/characters\.html$/i.test(ref.pathname))
+        hit=findWorld(ref.searchParams.get('world'));
+    }catch(e){}
+  }
+  if(hit){activeWorld=hit;entryWorld=hit;}
+  rememberWorld(activeWorld);
 })();
 let activeOrg=null;
 let cam={x:0,y:0,s:1};
@@ -551,6 +586,7 @@ function renderTabs(){
 function switchWorld(w){
   if(w===activeWorld)return;
   activeWorld=w;activeOrg=null;
+  rememberWorld(w);syncUrlWorld(w);   /* 새로고침해도 보던 세계관 유지 */
   syncBackBtn();
   camWrap.classList.add('switching');
   setTimeout(()=>{
@@ -565,10 +601,13 @@ function switchWorld(w){
   },230);
 }
 
-/* 헤더 [← 캐릭터]: 지금 보고 있는 세계관을 캐릭터 페이지로 넘긴다 */
+/* 헤더 [← 캐릭터]: 들어온 세계관으로 돌아간다(탭을 옮겼어도 진입 세계관 유지).
+   진입 세계관을 알 수 없으면 지금 보는 세계관을 쓴다. */
 function syncBackBtn(){
   const b=document.getElementById('backBtn');
-  if(b)b.href='characters.html'+(activeWorld?'?world='+encodeURIComponent(activeWorld):'');
+  if(!b)return;
+  const w=entryWorld||activeWorld;
+  b.href='characters.html'+(w?'?world='+encodeURIComponent(w):'');
 }
 
 /* ── 인터랙션 ── */
@@ -742,6 +781,7 @@ function focusOrg(org){
 }
 
 /* ── 시작 ── */
+syncBackBtn();          /* 첫 화면부터 진입 세계관으로 돌아가도록 */
 drawMap(activeWorld);
 renderTabs();
 draw();
@@ -787,7 +827,7 @@ document.getElementById("loadRetry").onclick=()=>location.reload();
       if(Array.isArray(ws)&&ws.length){
         const NW=[],ND=[],NM={},NL=[];
         ws.forEach(w=>{
-          NW.push({name:w.name,color:w.theme_color||THEME_FALLBACK[w.name]||'#5ef2ff'});
+          NW.push({name:w.name,color:w.theme_color||THEME_FALLBACK[w.name]||'#5ef2ff',alias:w.alias||''});
           (w.characters||[]).forEach(c=>ND.push({
             id:c.id,name:c.name,world:w.name,img:c.thumb_url||c.image_url||''
           }));
