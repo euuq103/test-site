@@ -157,6 +157,8 @@ const TYPES={
   etc    :{key:'etc',    c:'#8fb7bd',label:'기타'}
 };
 const typeOf=k=>TYPES[k]||TYPES.etc;
+/* 사용자가 입력한 라벨을 그대로 innerHTML에 넣기 전에 이스케이프 */
+const escH=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* ── 관계: DB(relations 테이블)에서만 받는다 — {a,b,type,label,s,dir} ── */
 let LINKS=[];
 
@@ -639,12 +641,13 @@ function renderPanel(id,pinned){
   const n=byId[id];
   const rels=LINKS.filter(l=>l.a===id||l.b===id).map(l=>{
     const o=byId[l.a===id?l.b:l.a];
-    return {type:l.type,name:o?o.name:'?'};
+    return {type:l.type,label:(l.label||'').trim(),name:o?o.name:'?'};
   });
   panel.innerHTML='<div class="pname">'+n.name+
     (pinned?'<span style="font-size:.55rem;color:#4a7a82;margin-left:6px">선택됨</span>':'')+'</div>'+
+    /* 종류 이름(연인·친구…)은 쓰지 않는다. 색 도트 + 사용자가 직접 넣은 라벨만. */
     (rels.length?rels.map(r=>'<div class="rel"><span style="color:'+typeOf(r.type).c+'">●</span>'+
-      '<span>'+typeOf(r.type).label+'</span><b>'+r.name+'</b></div>').join('')
+      (r.label?'<span>'+escH(r.label)+'</span>':'')+'<b>'+r.name+'</b></div>').join('')
      :'<div class="rel" style="color:#4a7a82">관계 없음</div>')+
     '<a class="pbtn" href="characters.html?char=char_'+n.id+'&item=0">캐릭터 페이지로 →</a>';
   panel.classList.add('on');
